@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 [semantic](https://semver.org/), with the 0.x caveat that the public API may
 still move between minor releases.
 
+## [0.7.0] - 2026-12-20
+
+- Query the selected FPGA bitstream with `ShellClient.fpga_preferred_variant()` and select a panel screen with `ShellClient.screen_navigate(screen_id)`.
+- Skip redundant directory creation when installing programs on an existing card.
+- Derive the package and CLI versions from the same constant.
+
 ## [0.6.6] - 2026-11-19
 
 Patch: library installs compare content. `fs hash` answers BLAKE2b-256, which the

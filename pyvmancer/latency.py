@@ -43,15 +43,19 @@ class LatencyReport(NamedTuple):
     prior: tuple
     restored: bool
 
+    def _single_stat(self, reduce):
+        value = reduce(self.single)
+        return None if np.isnan(value) else float(value)
+
     @property
     def single_median(self):
         """Median single-write latency, or ``None`` when a write never converged."""
-        return None if np.isnan(self.single).any() else float(np.median(self.single))
+        return self._single_stat(np.median)
 
     @property
     def single_max(self):
         """Worst single-write latency, or ``None`` when a write never converged."""
-        return None if np.isnan(self.single).any() else float(np.max(self.single))
+        return self._single_stat(np.max)
 
     def frames(self, seconds):
         """``seconds`` in frame periods, or ``None`` when either is unknown."""
@@ -200,7 +204,7 @@ def measure_latency(
 ) -> LatencyReport:
     """Measure CC write to readback latency and per-rate backlog on a :class:`Videomancer`.
 
-    Single writes alternate offset 0 and full headroom ``samples`` times; each rate
+    Single writes alternate between zero and full headroom ``samples`` times; each rate
     ramps for ``seconds`` then times a sentinel, ``None`` if not converged within
     ``timeout``, which also ends the sweep. Touched parameters are then restored.
     """

@@ -345,12 +345,13 @@ def test_install_library_creates_missing_directories(tmp_path):
     assert "sd:/programs/lzx" in shell.made
 
 
-def test_install_library_tolerates_existing_directories(tmp_path):
-    """``fs mkdir`` errors on a directory that exists; that is the normal case."""
+def test_install_library_reuses_listed_directories(tmp_path, monkeypatch):
+    """Even empty directories confirmed by a listing need no mkdir command."""
     path = make_zip(path=str(tmp_path / "lib.zip"))
     shell = FakeShell()
+    monkeypatch.setattr(shell, "mkdir", lambda path: pytest.fail(f"redundant mkdir {path}"))
     install_library(shell, path)
-    assert not shell.made
+    assert len(shell.puts) == len(MEMBERS)
 
 
 def test_install_library_verifies_the_landed_size(tmp_path):

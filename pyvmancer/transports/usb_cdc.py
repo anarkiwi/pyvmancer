@@ -5,12 +5,10 @@ Useful where ``/dev/tty*`` is not mapped into the environment (containers) but
 endpoints are used directly. Needs read-write access to the usbfs node.
 """
 
-import time
-
 from ..const import USB_PID, USB_VID
 from ..discovery import attached
 from ..errors import DeviceNotFoundError, TransportError, TransportUnavailableError
-from .base import ByteTransport
+from .base import drain_bytes, ByteTransport
 
 #: Bulk write deadline in milliseconds. pyusb reports no byte count for a bulk
 #: write that times out, so the write cannot be resumed and is bounded instead;
@@ -123,16 +121,7 @@ class UsbCdcTransport(ByteTransport):
         """Read from the bulk IN endpoint, blocking up to ``timeout`` seconds."""
         if self._claimed is None:
             raise TransportError("transport is closed")
-        deadline = time.monotonic() + max(0.0, timeout)
-        out = bytearray()
-        while True:
-            chunk = self._read_once()
-            if chunk:
-                out.extend(chunk)
-                continue
-            if out or time.monotonic() >= deadline:
-                return bytes(out)
-            time.sleep(0.001)
+        return drain_bytes(self._read_once, timeout)
 
     def _read_once(self):
         """Attempt one non-blocking bulk read, returning b"" on timeout."""

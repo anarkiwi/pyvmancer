@@ -193,6 +193,7 @@ def test_reboot_bootloader_awaits_nothing(shell, byte_transport):
 
 
 SIMPLE_COMMANDS = [
+    ("screen_navigate", (0,), "screen navigate 0"),
     ("log_level", ("info",), "log level info"),
     ("language", ("en-US",), "language en-US"),
     ("reset_modulation", (), "modulation reset"),
@@ -258,6 +259,21 @@ def test_json_commands_emit_expected_line(byte_transport, method, args, expected
     client = ShellClient(byte_transport)
     assert getattr(client, method)(*args) == {"ok": True}
     assert byte_transport.last == expected
+
+
+@pytest.mark.parametrize("variant", ["hd_hdmi", "generic"])
+def test_fpga_variant(shell, byte_transport, variant):
+    """Decode the variant selected by the device."""
+    byte_transport.on("fpga preferred-variant", f"variant={variant}")
+    assert shell.fpga_preferred_variant() == variant
+
+
+@pytest.mark.parametrize("payload", ["variant=", "ok", "state=running"])
+def test_invalid_variant(shell, byte_transport, payload):
+    """Reject incomplete and unrelated responses."""
+    byte_transport.on("fpga preferred-variant", payload)
+    with pytest.raises(VmancerError, match="invalid FPGA variant"):
+        shell.fpga_preferred_variant()
 
 
 def test_language_get(shell, byte_transport):

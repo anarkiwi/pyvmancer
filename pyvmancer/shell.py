@@ -36,10 +36,11 @@ from .errors import (
     ShellError,
     VideoTimingIgnored,
     VmancerError,
+    optional_read,
 )
 from .liveness import POLL_S, REPORT_S, Watch
 from .programs import MANIFEST_PATH, ProgramManifest, listing_problems
-from .video import VideoStatus, parse_timings
+from .video import VideoStatus, first_present, parse_timings
 
 OK = "ok"
 #: ``fs caps`` ``read_max_bytes`` default; it bounds the base64 payload, not the bytes.
@@ -92,11 +93,6 @@ def fpga_key(status):
     return status.get("state"), status.get("configured"), status.get("program")
 
 
-def _pick(data, keys):
-    """First present key of ``keys`` in ``data``."""
-    return next((data[key] for key in keys if key in data), None)
-
-
 def _slot_vector(payload, keys):
     """Extract a 12-slot value vector from parallel arrays or per-slot dicts."""
     if not isinstance(payload, dict):
@@ -105,7 +101,7 @@ def _slot_vector(payload, keys):
         if not isinstance(value, (list, tuple)) or len(value) != PARAM_COUNT:
             continue
         if all(isinstance(slot, dict) for slot in value):
-            slots = [_pick(slot, keys) for slot in value]
+            slots = [first_present(slot, keys) for slot in value]
             if all(slot is not None for slot in slots):
                 return scaling.clamp(slots)
         elif all(isinstance(slot, (int, float)) and not isinstance(slot, bool) for slot in value):
@@ -435,6 +431,10 @@ class ShellClient:
             return self.command("language").payload
         return self._ok("language", locale)
 
+    def screen_navigate(self, screen_id):
+        """Switch the front panel to a firmware screen by numeric ID."""
+        return self._ok("screen", "navigate", int(screen_id))
+
     def reboot_bootloader(self):
         """Reboot into firmware update mode; the link drops, so no reply is awaited."""
         if not self.synced:
@@ -486,12 +486,7 @@ class ShellClient:
         Any other failure or a reply of the wrong shape raises: listing only the active author
         would pass for the whole library.
         """
-        try:
-            return self.authors()
-        except ShellError as err:
-            if err.code not in ABSENT_COMMAND_CODES:
-                raise
-            return None
+        return optional_read(self.authors, *ABSENT_COMMAND_CODES)
 
     def _listed(self, author):
         """``author``'s names, checked by :func:`listing_problems`; re-enumerated and re-listed once.
@@ -741,6 +736,14 @@ class ShellClient:
     def fpga_status(self):
         """FPGA configuration state and loaded program."""
         return self.command("fpga", "status").shaped("state")
+
+    def fpga_preferred_variant(self):
+        """Bitstream variant for current routing and timing, or generic if unresolved."""
+        payload = self.command("fpga", "preferred-variant").payload
+        key, _, variant = payload.partition("=")
+        if key != "variant" or not variant:
+            raise VmancerError(f"invalid FPGA variant reply {payload!r}")
+        return variant
 
     def fpga_register(self, addr, value):
         """Write a raw FPGA register."""

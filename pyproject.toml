@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyvmancer"
-version = "0.6.6"
+dynamic = ["version"]
 description = "Automate the LZX Industries Videomancer over USB MIDI and USB serial"
 readme = "README.md"
 license = "Apache-2.0"
@@ -38,12 +38,16 @@ vmancer = "pyvmancer.cli:main"
 dev = [
     "black>=24",
     "pylint>=3.2",
+    "pysayme>=0.12",
     "pytest>=8",
     "pytest-cov>=5",
     "pytest-xdist>=3.6",
     "pyserial>=3.5",
     "pyusb>=1.2",
 ]
+
+[tool.setuptools.dynamic]
+version = {attr = "pyvmancer.const.VERSION"}
 
 [tool.setuptools.packages.find]
 include = ["pyvmancer*"]

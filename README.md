@@ -51,6 +51,7 @@ p = d.parameter("Posterize")       # p.role, p.steps, p.sample_values()
 d.program_manifest().get("combing").description
 d.file_hash("sd:/programs/lzx/combing.vmprog")
 d.video_state().source_locked      # per-input lock, not the genlock flag
+d.shell.fpga_preferred_variant()   # bitstream for current routing and timing
 d.resync()                         # bounce the timing to re-init the output raster
 vm.diagnose(d.shell, d.midi)       # [Finding(check, ok, detail, fix), ...], incl. midi.cc_map
 d.verify_cc_map()                  # raise CcMapError if the device map moved; loads assign it
@@ -188,7 +189,7 @@ serial needs the `dialout` group or an ACL on `/dev/ttyACM*`. See
 
 ## Status
 
-Verified against a Videomancer running firmware `1.0.0-rc.37`, `1.0.0-rc.40` and `1.0.1`.
+Verified against a Videomancer running firmware `1.0.0-rc.37`, `1.0.0-rc.40`, `1.0.1` and `1.0.2`.
 Not affiliated with LZX Industries.
 
 ## License

@@ -80,18 +80,10 @@ def _device_ordinal(path):
     return (int(suffix), path) if suffix.isdigit() else (1 << 30, path)
 
 
-def _tty_for(usb_path):
-    """Find the tty node exposed by the CDC interface of a USB device."""
-    for tty_dir in glob.glob(os.path.join(usb_path, "*", "tty", "*")):
-        return f"/dev/{os.path.basename(tty_dir)}"
-    return None
-
-
-def _block_for(usb_path):
-    """Find the block device exposed by the mass-storage interface."""
-    for block_dir in glob.glob(os.path.join(usb_path, "*", "host*", "target*", "*", "block", "*")):
-        return f"/dev/{os.path.basename(block_dir)}"
-    return None
+def _device_node(usb_path, *parts):
+    """First device node matching a USB interface path."""
+    path = next(glob.iglob(os.path.join(usb_path, "*", *parts, "*")), None)
+    return f"/dev/{os.path.basename(path)}" if path else None
 
 
 def _entries(vid=USB_VID, pid=USB_PID):
@@ -118,8 +110,8 @@ def find_devices(vid=USB_VID, pid=USB_PID):
             address=_int(os.path.join(entry, "devnum")),
         )
         info.rawmidi = _alsa_card_for(entry)
-        info.tty = _tty_for(entry)
-        info.block = _block_for(entry)
+        info.tty = _device_node(entry, "tty")
+        info.block = _device_node(entry, "host*", "target*", "*", "block")
         found.append(info)
     return found
 

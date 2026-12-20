@@ -5,10 +5,7 @@ comes from, tagged ``programs/<version>``. The archive mirrors the card's own
 layout -- ``programs/lzx/<name>.vmprog`` plus ``programs/manifest.json`` -- so
 installing it is a file copy onto ``sd:/``.
 
-The copy goes over ``fs put``, the shell's raw streaming path. The base64
-``fs write`` path carries about 96 bytes per command, which is hours for a
-14 MB library; ``fs put`` announces a size and hands over raw bytes at roughly
-157 kB/s, which is about a minute and a half.
+The copy uses the raw streaming path of ``fs put``.
 """
 
 import hashlib
@@ -147,16 +144,26 @@ def installed_sizes(shell, entries):
     Read with one listing per directory rather than one ``fs stat`` per file,
     which matters when the library is 40 files deep.
     """
+    return _scan_card(shell, entries)[0]
+
+
+def _scan_card(shell, entries, force=False):
+    """Return file sizes and the directories that still need creation."""
     sizes = {}
+    missing = []
     for directory in sorted({posixpath.dirname(e.device_path) for e in entries}):
+        if force:
+            missing.append(directory)
+            continue
         try:
             listing = shell.listdir(directory)
-        except VmancerError:  # the directory does not exist yet
+        except VmancerError:
+            missing.append(directory)
             continue
         for item in listing:
             if item.get("type") == "file":
                 sizes[f"{directory}/{item.get('name')}"] = item.get("size")
-    return sizes
+    return sizes, missing
 
 
 def card_digest(data):
@@ -191,22 +198,15 @@ def _card_manifest(shell):
         return None
 
 
-def _ensure_directories(shell, entries):
-    """Create the card directories the entries need.
-
-    ``fs mkdir`` on a directory that already exists is an error rather than a
-    no-op, and the common case is that every one of them already exists.
-    """
-    made = set()
-    for directory in sorted({posixpath.dirname(e.device_path) for e in entries}):
+def _ensure_directories(shell, directories):
+    """Create unconfirmed directories in parent-first order."""
+    for directory in directories:
         if directory.rstrip("/") == SHELL_PATH_PREFIX.rstrip("/"):
             continue
         try:
             shell.mkdir(directory)
-            made.add(directory)
         except VmancerError:
             pass
-    return made
 
 
 def install_library(
@@ -237,9 +237,9 @@ def install_library(
     entries = library_entries(path)
     if not entries:
         raise FirmwareError(f"{os.path.basename(path)} contains no installable files")
-    existing = {} if force else installed_sizes(shell, entries)
+    existing, missing = _scan_card(shell, entries, force)
     present = _card_manifest(shell) if any(e.device_path == MANIFEST_PATH for e in entries) else None
-    _ensure_directories(shell, entries)
+    _ensure_directories(shell, missing)
     installed, skipped = [], []
     total = sum(e.size for e in entries)
     done = 0

@@ -47,7 +47,7 @@ def parse_timings(usage):
     return [name for name in names if name and name != "..."]
 
 
-def _first(data, keys, default=None):
+def first_present(data, keys, default=None):
     """First present key of ``keys`` in ``data``."""
     return next((data[key] for key in keys if key in data), default)
 
@@ -73,9 +73,9 @@ class VideoStatus:
                 flat.update(value)
         flat.update({key: value for key, value in data.items() if not isinstance(value, dict)})
         return cls(
-            timing=_first(flat, TIMING_KEYS),
-            input_source=_first(flat, INPUT_KEYS),
-            locked=bool(_first(flat, LOCK_KEYS, False)),
+            timing=first_present(flat, TIMING_KEYS),
+            input_source=first_present(flat, INPUT_KEYS),
+            locked=bool(first_present(flat, LOCK_KEYS, False)),
             overridden=bool(flat.get("overridden", False)),
             raw=data,
         )
