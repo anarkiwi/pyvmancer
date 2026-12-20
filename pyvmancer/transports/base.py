@@ -1,6 +1,21 @@
 """Transport interfaces shared by the MIDI and serial backends."""
 
 import abc
+import time
+
+
+def drain_bytes(read_once, timeout):
+    """Wait for input, then drain the available burst."""
+    deadline = time.monotonic() + max(0.0, timeout)
+    out = bytearray()
+    while True:
+        chunk = read_once()
+        if chunk:
+            out.extend(chunk)
+        elif out or time.monotonic() >= deadline:
+            return bytes(out)
+        else:
+            time.sleep(0.001)
 
 
 class MidiTransport(abc.ABC):

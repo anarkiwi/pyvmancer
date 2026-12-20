@@ -181,51 +181,45 @@ def _add_video(sub):
     source.add_argument("source")
 
 
-def _add_library(sub):
-    """Add the ``library`` subcommand group, covering the SD program library."""
-    group = sub.add_parser("library", help="list and install the FPGA program library")
+def _release_args(parser):
+    """Select a release and its download directory."""
+    parser.add_argument("version", nargs="?", default="latest", help="version, or 'latest' (default)")
+    parser.add_argument("--dir", dest="directory", help="download directory")
+
+
+def _release_actions(sub, name, description):
+    """Create the list, status and download actions shared by release groups."""
+    group = sub.add_parser(name, help=description)
     actions = group.add_subparsers(dest="action", required=True)
-
-    listing = actions.add_parser("list", help="list published program library releases")
+    listing = actions.add_parser("list", help=f"list published {name} releases")
     listing.add_argument("--limit", type=int, default=10, help="releases to show (default: 10)")
+    if name == "firmware":
+        listing.add_argument("--notes", action="store_true", help="include release notes")
+    actions.add_parser("status", help=f"compare installed {name} against the newest release")
+    _release_args(actions.add_parser("download", help=f"download a {name} release without installing"))
+    return actions
 
-    actions.add_parser("status", help="compare the card's programs against the newest release")
 
-    fetch = actions.add_parser("download", help="download and verify an archive without installing")
-    fetch.add_argument("version", nargs="?", default="latest", help="version, or 'latest' (default)")
-    fetch.add_argument("--dir", dest="directory", help="download directory")
-
+def _add_library(sub):
+    """Add the SD program library commands."""
+    actions = _release_actions(sub, "library", "list and install the FPGA program library")
     install = actions.add_parser("install", help="install a program library release onto the card")
-    install.add_argument("version", nargs="?", default="latest", help="version, or 'latest' (default)")
+    _release_args(install)
     install.add_argument("--yes", action="store_true", help="actually install; otherwise this is a dry run")
     install.add_argument(
         "--force", action="store_true", help="re-upload files already on the card with the same content"
     )
-    install.add_argument("--dir", dest="directory", help="download directory")
     install.add_argument("--no-verify", action="store_true", help="skip the post-upload size check")
 
 
 def _add_firmware(sub):
     """Add the ``firmware`` subcommand group."""
-    group = sub.add_parser("firmware", help="list, download and flash device firmware")
-    actions = group.add_subparsers(dest="action", required=True)
-
-    listing = actions.add_parser("list", help="list published firmware releases")
-    listing.add_argument("--limit", type=int, default=10, help="releases to show (default: 10)")
-    listing.add_argument("--notes", action="store_true", help="include release notes")
-
-    actions.add_parser("status", help="compare the running firmware against the newest release")
-
-    fetch = actions.add_parser("download", help="download a release's UF2 without flashing it")
-    fetch.add_argument("version", nargs="?", default="latest", help="version, or 'latest' (default)")
-    fetch.add_argument("--dir", dest="directory", help="download directory")
-
+    actions = _release_actions(sub, "firmware", "list, download and flash device firmware")
     up = actions.add_parser("upgrade", help="flash a release onto the device via the UF2 bootloader")
-    up.add_argument("version", nargs="?", default="latest", help="version, or 'latest' (default)")
+    _release_args(up)
     up.add_argument("--yes", action="store_true", help="actually flash; otherwise this is a dry run")
     up.add_argument("--force", action="store_true", help="flash even if the device is already on it")
     up.add_argument("--stable", action="store_true", help="refuse prereleases when picking 'latest'")
-    up.add_argument("--dir", dest="directory", help="download directory")
     up.add_argument("--volume", help="mount point of an already-mounted bootloader volume")
     up.add_argument(
         "--manual",

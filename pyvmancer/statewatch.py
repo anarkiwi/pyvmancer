@@ -12,7 +12,7 @@ from datetime import datetime
 from tqdm import tqdm
 
 from .const import CC_MAP_SETTING_KEY, PARAM_COUNT, SettingKey, ShellErrorCode, describe_setting, setting_name
-from .errors import ShellError, TransportError, VmancerError
+from .errors import TransportError, VmancerError, optional_read
 from .shell import setting_value
 
 #: Settings keys polled: the ones the device or its panel can change while idle.
@@ -33,20 +33,12 @@ FPGA_FIELDS = ("state", "program", "browse_author")
 BOOT_LABEL = f"settings {int(SettingKey.BOOT_COUNT)}"
 
 
-def _absent(read, *absent):
-    """``read()``, or None when the device answers with one of the ``absent`` error codes."""
-    try:
-        return read()
-    except ShellError as err:
-        if err.code not in absent:
-            raise
-        return None
-
-
 def snapshot(shell, keys=WATCHED_KEYS):
     """The watched state as ``{label: value}``; a key or program state the device lacks is None."""
     state = {
-        f"settings {int(key)}": _absent(lambda k=key: setting_value(shell, k), ShellErrorCode.FILE_NOT_FOUND)
+        f"settings {int(key)}": optional_read(
+            lambda k=key: setting_value(shell, k), ShellErrorCode.FILE_NOT_FOUND
+        )
         for key in keys
     }
     fpga = shell.command("fpga", "status").shaped(*FPGA_FIELDS)
@@ -55,7 +47,7 @@ def snapshot(shell, keys=WATCHED_KEYS):
     state["cc-map"] = json.dumps(
         shell.command("modulation", "cc-map").shaped(assignments=list)["assignments"]
     )
-    program = _absent(
+    program = optional_read(
         lambda: shell.command("program", "state").shaped("m"), ShellErrorCode.SERVICE_UNAVAILABLE
     )
     state["program state m"] = None if program is None else json.dumps(program["m"])

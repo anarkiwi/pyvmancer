@@ -1,9 +1,7 @@
 """Portable MIDI transport backed by :mod:`mido` (macOS, Windows, Linux+ALSA)."""
 
-import time
-
 from ..errors import TransportError, TransportUnavailableError
-from .base import MidiTransport
+from .base import drain_bytes, MidiTransport
 
 
 class MidoTransport(MidiTransport):
@@ -50,16 +48,11 @@ class MidoTransport(MidiTransport):
         """Drain pending input messages back into raw bytes."""
         if self._in is None:
             return b""
-        deadline = time.monotonic() + max(0.0, timeout)
-        out = bytearray()
-        while True:
-            message = self._in.poll()
-            if message is not None:
-                out.extend(message.bytes())
-                continue
-            if out or time.monotonic() >= deadline:
-                return bytes(out)
-            time.sleep(0.001)
+        return drain_bytes(self._read_once, timeout)
+
+    def _read_once(self):
+        message = self._in.poll()
+        return message.bytes() if message is not None else None
 
     def close(self):
         """Close both ports."""

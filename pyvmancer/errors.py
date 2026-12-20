@@ -137,3 +137,13 @@ class ProgramListError(VmancerError):
         super().__init__(
             f"programs of {author!r} are inconsistent: {problems[0]}; re-enumerated: {problems[-1]}"
         )
+
+
+def optional_read(read, *absent):
+    """``read()``, or None when the device answers with one of the ``absent`` error codes."""
+    try:
+        return read()
+    except ShellError as err:
+        if err.code not in absent:
+            raise
+        return None
