@@ -76,6 +76,7 @@ vmancer set 1=0.5 7=on          # set parameters over MIDI
 vmancer preset 3                # recall a preset
 vmancer authors                 # list program authors
 vmancer programs                # all programs; non-lzx names are author/Name
+vmancer programs --active       # current folder only, without switching authors
 vmancer programs --author lzx   # one author's programs, plain names
 vmancer load Isotherm           # load an lzx program
 vmancer load czartroniks/Teletext   # load another author's program
@@ -109,7 +110,7 @@ UF2, validates it, and flashes it through the RP2040 bootloader.
 ```sh
 vmancer firmware list                  # published releases, newest first
 vmancer firmware status                # running version vs the newest release
-vmancer firmware download 1.0.0-rc.46  # fetch and validate a UF2, no flashing
+vmancer firmware download 1.0.4  # fetch and validate a UF2, no flashing
 vmancer firmware upgrade               # dry run: shows what would be flashed
 vmancer firmware upgrade --yes         # flash the latest release
 vmancer firmware upgrade 1.0.0-rc.40 --yes --force   # pin a version, or downgrade
@@ -132,7 +133,7 @@ proof the flash took.
 import pyvmancer as vm
 
 vm.resolve_release("latest").version            # newest published version
-image = vm.inspect_uf2("videomancer-1.0.0-rc.46.uf2")
+image = vm.inspect_uf2("videomancer-1.0.4.uf2")
 image.blocks, image.families                    # validated before anything is written
 
 with vm.open_shell() as shell:
@@ -152,7 +153,7 @@ against its published `checksums.sha256`, and copies it onto the SD card.
 ```sh
 vmancer library list               # published library releases
 vmancer library status             # newest release vs what is on the card
-vmancer library download 1.0.3     # fetch and verify an archive, no install
+vmancer library download 1.0.16     # fetch and verify an archive, no install
 vmancer library install            # dry run: shows what would be installed
 vmancer library install --yes      # install the latest release
 vmancer library install --yes --force   # re-upload files already present
@@ -189,7 +190,7 @@ serial needs the `dialout` group or an ACL on `/dev/ttyACM*`. See
 
 ## Status
 
-Verified against a Videomancer running firmware `1.0.0-rc.37`, `1.0.0-rc.40`, `1.0.1` and `1.0.2`.
+Verified against a Videomancer running firmware `1.0.0-rc.37`, `1.0.0-rc.40`, `1.0.1`, `1.0.2` and `1.0.4`.
 Not affiliated with LZX Industries.
 
 ## License

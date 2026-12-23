@@ -1,8 +1,20 @@
 # Firmware notes
 
-Observations from a Videomancer running `1.0.0-rc.37`, `1.0.0-rc.40` and `1.0.1`,
+Observations from a Videomancer running `1.0.0-rc.37`, `1.0.0-rc.40`, `1.0.1` and `1.0.4`,
 beyond what the [LZX Serial Port Guide](https://lzxindustries.net/instruments/videomancer/manual/serial-command-guide) documents. Treat `help` and `fs caps` as authoritative
 for the connected unit.
+
+## 1.0.4
+
+[LZX lists a panel failure when switching program folders](https://github.com/lzxindustries/videomancer-firmware/releases/tag/videomancer%2F1.0.4).
+The display may require a power cycle. Use `vmancer programs --active` or
+`active_programs()` to page through the current folder using only `programs list`.
+Names are unqualified. A scan in progress can return a partial list.
+The default `programs()` still visits each author to check the full inventory.
+
+The attached unit reported filesystem protocol 4 and library 1.0.16.
+Serial diagnostics confirmed the 12 CC pairs, running FPGA, HDMI input lock,
+genlock and active HDMI output at 1080p30 with Isotherm loaded.
 
 ## `settings export` resets the USB link (`rc.37`)
 

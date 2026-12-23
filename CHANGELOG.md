@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 [semantic](https://semver.org/), with the 0.x caveat that the public API may
 still move between minor releases.
 
+## [0.8.0] - 2026-12-23
+
+- List the current program folder without switching authors with `vmancer programs --active`, `Videomancer.active_programs()` or `ShellClient.active_programs()`.
+- Verify firmware 1.0.4 with official program library 1.0.16 and document the folder-switching issue.
+
 ## [0.7.0] - 2026-12-20
 
 - Query the selected FPGA bitstream with `ShellClient.fpga_preferred_variant()` and select a panel screen with `ShellClient.screen_navigate(screen_id)`.

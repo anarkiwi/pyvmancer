@@ -400,6 +400,10 @@ class Videomancer:
         """Parsed video input, timing and lock state (serial only)."""
         return self.shell.video_state()
 
+    def active_programs(self):
+        """Read the current program folder without switching authors (serial only)."""
+        return self.shell.active_programs()
+
     def programs(self, author=None):
         """Installed FPGA programs: one author's, or all as qualified names (serial only)."""
         return self.shell.programs(author)

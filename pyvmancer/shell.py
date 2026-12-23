@@ -468,8 +468,8 @@ class ShellClient:
             self._enumerated[author] = reply.shaped("author", count=int)
         return self._enumerated[author]
 
-    def _active_programs(self):
-        """Names in the active author's list, following pagination."""
+    def active_programs(self):
+        """Read the current folder without switching authors. A scan in progress may be partial."""
         names = []
         offset = 0
         while True:
@@ -496,7 +496,7 @@ class ShellClient:
         problems = []
         for _ in range(2):
             enumerated = self.enumerate_author(author, force=True)
-            names = self._active_programs()
+            names = self.active_programs()
             problem = listing_problems(author, enumerated, names, self.active_author())
             if not problem:
                 return names
@@ -515,7 +515,7 @@ class ShellClient:
             return self._listed(author)
         authors = self._authors_or_none()
         if authors is None:
-            return self._active_programs()
+            return self.active_programs()
         names = []
         for name in sorted(authors, key=lambda a: (a != DEFAULT_AUTHOR, a)):
             prefix = "" if name == DEFAULT_AUTHOR else f"{name}/"

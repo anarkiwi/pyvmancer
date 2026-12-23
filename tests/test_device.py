@@ -646,3 +646,12 @@ def test_open_shell_reports_every_failure(monkeypatch):
     _patch_usb_transport(monkeypatch, _Recorder(error=TransportUnavailableError("no usb")))
     with pytest.raises(TransportUnavailableError, match="no usable serial backend"):
         open_shell()
+
+
+def test_active_programs_reads_only_current_folder(vm, fakes):
+    """Paging the picker must never enumerate or switch authors."""
+    transport = fakes[1]
+    transport.on("programs list", '{"programs":["Dither"],"more":true,"next":1}')
+    transport.on("programs list 1", '{"programs":["Enhancer"],"more":false}')
+    assert vm.active_programs() == ["Dither", "Enhancer"]
+    assert transport.written == ["programs list", "programs list 1"]
