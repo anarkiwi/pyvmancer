@@ -102,7 +102,11 @@ def build_parser():
 
     sub.add_parser("status", help="query device status over serial")
     programs = sub.add_parser("programs", help="list installed FPGA programs over serial")
-    programs.add_argument("--author", help="list only this author's programs (default: all, qualified)")
+    scope = programs.add_mutually_exclusive_group()
+    scope.add_argument(
+        "--active", action="store_true", help="list the current folder without switching authors"
+    )
+    scope.add_argument("--author", help="list only this author's programs (default: all, qualified)")
     sub.add_parser("authors", help="list program authors over serial")
     sub.add_parser("presets", help="list factory and user presets over serial")
 
@@ -251,7 +255,7 @@ def _run_shell(args):
         if args.command == "status":
             _print_json(shell.status())
         elif args.command == "programs":
-            _print_json(shell.programs(args.author))
+            _print_json(shell.active_programs() if args.active else shell.programs(args.author))
         elif args.command == "authors":
             _print_json(shell.authors())
         elif args.command == "presets":
