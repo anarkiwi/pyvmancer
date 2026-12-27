@@ -611,41 +611,25 @@ def test_headers_omit_authorization_without_a_token(monkeypatch):
     assert "Authorization" not in firmware._headers()
 
 
-def test_urlopen_explains_a_rate_limit(monkeypatch):
-    """A 403 is nearly always rate limiting, so the message says what to do."""
+@pytest.mark.parametrize(
+    "error, match, advice",
+    [
+        (urllib.error.HTTPError("https://api.invalid", 403, "Forbidden", {}, None), "HTTP 403", True),
+        (urllib.error.HTTPError("https://api.invalid", 404, "Not Found", {}, None), "HTTP 404", False),
+        (OSError("name resolution failed"), "name resolution failed", False),
+    ],
+)
+def test_urlopen_reports_a_failure(monkeypatch, error, match, advice):
+    """Every failure is a firmware error; only a likely rate limit advises a token."""
     for name in firmware.TOKEN_ENV:
         monkeypatch.delenv(name, raising=False)
 
     def refuse(_request, timeout=None):
-        raise urllib.error.HTTPError("https://api.invalid", 403, "Forbidden", {}, None)
+        raise error
 
-    with pytest.raises(FirmwareError, match="set GITHUB_TOKEN"):
+    with pytest.raises(FirmwareError, match=match) as err:
         firmware._urlopen("https://api.invalid", opener=refuse)
-
-
-def test_urlopen_reports_other_http_errors(monkeypatch):
-    """A 404 is reported without the rate-limit advice."""
-    for name in firmware.TOKEN_ENV:
-        monkeypatch.delenv(name, raising=False)
-
-    def refuse(_request, timeout=None):
-        raise urllib.error.HTTPError("https://api.invalid", 404, "Not Found", {}, None)
-
-    with pytest.raises(FirmwareError, match="HTTP 404") as err:
-        firmware._urlopen("https://api.invalid", opener=refuse)
-    assert "GITHUB_TOKEN" not in str(err.value)
-
-
-def test_urlopen_reports_a_network_failure(monkeypatch):
-    """An unreachable host is a firmware error, not a bare OSError."""
-    for name in firmware.TOKEN_ENV:
-        monkeypatch.delenv(name, raising=False)
-
-    def refuse(_request, timeout=None):
-        raise OSError("name resolution failed")
-
-    with pytest.raises(FirmwareError, match="name resolution failed"):
-        firmware._urlopen("https://api.invalid", opener=refuse)
+    assert ("set GITHUB_TOKEN" in str(err.value)) == advice
 
 
 def test_resolve_release_fetches_when_given_no_list(monkeypatch, releases):

@@ -276,7 +276,7 @@ def probe_cc_map(
             device.set_params({param: int(headroom)})
             probe.converge(target, clock())
             delta = np.abs(probe.read() - probe.manual) > PARK_TOLERANCE
-            moved.append(tuple(int(i) + 1 for i in np.flatnonzero(delta)))
+            moved.append(tuple((np.flatnonzero(delta) + 1).tolist()))
     finally:
         restored = probe.restore()
     return CcProbeReport(tuple(moved), restored)

@@ -264,24 +264,14 @@ def test_install_library_uploads_everything_to_a_bare_card(tmp_path):
     assert not result["skipped"]
 
 
-def test_install_library_skips_files_already_on_the_card(tmp_path):
-    """Re-installing the same release uploads nothing."""
+@pytest.mark.parametrize("force, installed, skipped", [(False, 0, 3), (True, 3, 0)])
+def test_install_library_onto_a_card_holding_the_release(tmp_path, force, installed, skipped):
+    """Re-installing the same release uploads nothing unless ``force`` ignores what is there."""
     path = make_zip(path=str(tmp_path / "lib.zip"))
     present = {f"sd:/{name}": data for name, data in MEMBERS.items()}
     shell = FakeShell(present)
-    result = install_library(shell, path)
-    assert not result["installed"]
-    assert len(result["skipped"]) == 3
-
-
-def test_install_library_force_reuploads_everything(tmp_path):
-    """``force`` ignores what is already there."""
-    path = make_zip(path=str(tmp_path / "lib.zip"))
-    present = {f"sd:/{name}": data for name, data in MEMBERS.items()}
-    shell = FakeShell(present)
-    result = install_library(shell, path, force=True)
-    assert len(result["installed"]) == 3
-    assert not result["skipped"]
+    result = install_library(shell, path, force=force)
+    assert (len(result["installed"]), len(result["skipped"])) == (installed, skipped)
 
 
 def test_install_library_reuploads_a_file_of_the_wrong_size(tmp_path):
