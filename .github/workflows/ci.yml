@@ -34,7 +34,12 @@ jobs:
         run: black --check .
       - name: Lint
         run: pylint pyvmancer tests
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pysayme
+          key: pysayme-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('pyproject.toml') }}
+          restore-keys: pysayme-${{ runner.os }}-${{ matrix.python-version }}-
       - name: Check for duplicate behavior
-        run: pysayme check --behaviour pyvmancer
+        run: pysayme check --behaviour
       - name: Test
         run: pytest
